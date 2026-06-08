@@ -1,0 +1,8 @@
+services:
+  fib-transfer:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      FIB_API_KEY: "change-me-dev-key"
+      FX_RATE_USD_TO_EUR: "0.86"

@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-transfer-attempts
+      author: chatgpt
+      changes:
+        - createTable:
+            tableName: transfer_attempts
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: source_iban, type: VARCHAR(34) }
+              - column: { name: destination_iban, type: VARCHAR(34) }
+              - column: { name: amount, type: "DECIMAL(19,2)" }
+              - column: { name: status, type: VARCHAR(20), constraints: { nullable: false } }
+              - column: { name: failure_reason, type: VARCHAR(500) }
+              - column: { name: correlation_id, type: VARCHAR(255) }
+              - column: { name: created_at, type: TIMESTAMP, constraints: { nullable: false } }
+        - createIndex:
+            tableName: transfer_attempts
+            indexName: ix_transfer_attempts_created_at
+            columns:
+              - column: { name: created_at }
+        - createIndex:
+            tableName: transfer_attempts
+            indexName: ix_transfer_attempts_correlation_id
+            columns:
+              - column: { name: correlation_id }

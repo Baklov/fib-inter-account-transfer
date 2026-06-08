@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: inter-account-transfer
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:h2:mem:fibdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+
+server:
+  port: 8080
+
+fib:
+  security:
+    api-key: ${FIB_API_KEY:change-me-dev-key}
+  fx:
+    rate:
+      usd-to-eur: ${FX_RATE_USD_TO_EUR:0.86}
+  transfers:
+    daily-limit: 20000.00
+    idempotency-ttl-hours: 24

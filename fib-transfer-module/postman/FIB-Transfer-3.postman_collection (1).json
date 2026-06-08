@@ -1,0 +1,406 @@
+{
+  "info": {
+    "name": "FIB Inter-Account Transfer 3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-FIB-AUTH",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01 Accounts",
+      "item": [
+        {
+          "name": "List accounts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/accounts"
+          }
+        },
+        {
+          "name": "Get source USD account",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceUsd}}"
+          }
+        },
+        {
+          "name": "Get destination USD account",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/accounts/{{destUsd}}"
+          }
+        },
+        {
+          "name": "Get destination EUR account",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/accounts/{{destEur}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Transfers",
+      "item": [
+        {
+          "name": "Same-currency transfer USD to USD",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{sourceUsd}}\",\n  \"destinationIban\": \"{{destUsd}}\",\n  \"amount\": 100\n}"
+            }
+          }
+        },
+        {
+          "name": "Cross-currency transfer USD to EUR",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{sourceUsd}}\",\n  \"destinationIban\": \"{{destEur}}\",\n  \"amount\": 100\n}"
+            }
+          }
+        },
+        {
+          "name": "Get transfer by ID - paste ID manually",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/transfers/{{transferId}}"
+          },
+          "description": "Copy a real transfer id from a successful transfer response and set it in environment variable transferId."
+        },
+        {
+          "name": "Daily limit exceeded",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{sourceUsd}}\",\n  \"destinationIban\": \"{{destUsd}}\",\n  \"amount\": 20001\n}"
+            }
+          }
+        },
+        {
+          "name": "Insufficient funds",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{destUsd}}\",\n  \"destinationIban\": \"{{sourceUsd}}\",\n  \"amount\": 999999\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Idempotency",
+      "description": "Run the first request once, then run the duplicate request with the same fixed key. The response id must be the same.",
+      "item": [
+        {
+          "name": "Idempotency first request",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{fixedIdempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{sourceUsd}}\",\n  \"destinationIban\": \"{{destUsd}}\",\n  \"amount\": 25\n}"
+            }
+          }
+        },
+        {
+          "name": "Idempotency duplicate request",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{fixedIdempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{sourceUsd}}\",\n  \"destinationIban\": \"{{destUsd}}\",\n  \"amount\": 25\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Ledger",
+      "item": [
+        {
+          "name": "Query ledger paginated",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ledger?page=0&size=20"
+          }
+        },
+        {
+          "name": "Query ledger by source account",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ledger?page=0&size=20&accountIban={{sourceUsd}}"
+          }
+        },
+        {
+          "name": "Query ledger DEBIT",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ledger?page=0&size=20&type=DEBIT"
+          }
+        },
+        {
+          "name": "Query ledger CREDIT",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ledger?page=0&size=20&type=CREDIT"
+          }
+        },
+        {
+          "name": "Query ledger min amount 100",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/ledger?page=0&size=20&minAmount=100"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Standing Orders - safe manual flow",
+      "description": "Create only one standing order, copy its id to standingOrderId in the environment, then cancel it. If old active orders exist, first use List active standing orders and cancel them manually by ID.",
+      "item": [
+        {
+          "name": "List active standing orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/standing-orders"
+          },
+          "description": "Expected: [] after all orders are cancelled."
+        },
+        {
+          "name": "Create standing order",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/standing-orders",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{sourceUsd}}\",\n  \"destinationIban\": \"{{destUsd}}\",\n  \"amount\": 10,\n  \"cronExpression\": \"0 * * * * *\"\n}"
+            }
+          },
+          "description": "After creating, copy returned id into environment variable standingOrderId."
+        },
+        {
+          "name": "Get standing order by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}"
+          }
+        },
+        {
+          "name": "Cancel standing order by ID",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}"
+          },
+          "description": "Expected: 204 No Content."
+        },
+        {
+          "name": "Get cancelled standing order by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/standing-orders/{{standingOrderId}}"
+          },
+          "description": "Expected: active=false and cancelledAt not null."
+        },
+        {
+          "name": "List active standing orders after cancel",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/standing-orders"
+          },
+          "description": "Expected: cancelled standing order should not be listed."
+        }
+      ]
+    },
+    {
+      "name": "06 Audit - Transfer Attempts",
+      "description": "Audit trail for transfer attempts. Successful and failed transfer attempts should be visible here if the application exposes /api/v1/transfer-attempts endpoints.",
+      "item": [
+        {
+          "name": "List transfer attempts paginated",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/transfer-attempts?page=0&size=20"
+          },
+          "description": "Expected: paginated list of SUCCESS and FAILED transfer attempts."
+        },
+        {
+          "name": "List failed transfer attempts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/transfer-attempts?page=0&size=20&status=FAILED"
+          },
+          "description": "Run 'Daily limit exceeded' or 'Insufficient funds' first, then call this request."
+        },
+        {
+          "name": "List successful transfer attempts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/transfer-attempts?page=0&size=20&status=SUCCESS"
+          },
+          "description": "Run a successful same-currency or cross-currency transfer first, then call this request."
+        },
+        {
+          "name": "List attempts by source IBAN",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/transfer-attempts?page=0&size=20&sourceIban={{sourceUsd}}"
+          }
+        },
+        {
+          "name": "List attempts by correlation ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/transfer-attempts?page=0&size=20&correlationId={{correlationId}}"
+          },
+          "description": "Use this after sending a transfer request with X-Correlation-ID equal to the environment variable correlationId."
+        },
+        {
+          "name": "Create successful transfer with fixed correlation ID",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{sourceUsd}}\",\n  \"destinationIban\": \"{{destUsd}}\",\n  \"amount\": 10\n}"
+            }
+          },
+          "description": "Creates a SUCCESS transfer attempt with fixed correlationId, then query by correlation ID."
+        },
+        {
+          "name": "Create failed transfer with fixed correlation ID",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceIban\": \"{{destUsd}}\",\n  \"destinationIban\": \"{{sourceUsd}}\",\n  \"amount\": 999999\n}"
+            }
+          },
+          "description": "Expected: 422 error. Then query failed attempts or query by correlation ID."
+        }
+      ]
+    }
+  ]
+}
